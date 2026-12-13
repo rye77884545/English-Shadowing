@@ -1,0 +1,62 @@
+name: Build APK & Windows installer
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - run: npm run android:prepare
+      - name: Build debug APK (installable, signed with debug key)
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/English-Shadowing-${{ github.run_number }}.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android-apk, path: out/*.apk }
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Check bundled ffmpeg
+        run: node -e "const p=require('ffmpeg-static');console.log(p);require('fs').accessSync(p)"
+      - run: npm run dist:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - uses: actions/upload-artifact@v4
+        with: { name: windows-installer, path: dist/*.exe }
+
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: 美剧跟读 v1.0.${{ github.run_number }}
+          body: |
+            - Windows：下载 `English-Shadowing-Setup-*.exe` 安装
+            - 安卓：下载 `.apk` 到手机安装（需允许“安装未知来源应用”）
+          files: files/*

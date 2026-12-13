@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>美剧跟读</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#121417);--panel:light-dark(#fff,#1c1f24);--ink:light-dark(#16181b,#eef0f2);--mute:light-dark(#646a72,#9aa1aa);--line:light-dark(#e2ddd2,#2c3036);--acc:#e8458b;--acc2:light-dark(#fde3ef,#3a1c2b);--ok:#1f9d6b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg);color:var(--ink);font:16px/1.55 "Inter",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--panel);border-radius:10px;cursor:pointer}
+button:focus-visible,select:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+select{min-height:44px;font-size:16px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:20px;margin:0 auto 0 0;letter-spacing:-.01em}
+.pick{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:10px;background:var(--acc);color:#fff;cursor:pointer;font-weight:600}
+.pick.alt{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+</style>
+<header>
+  <h1>美剧跟读</h1>
+  <label class="pick">载入视频<input type="file" id="fVideo" accept="video/*,.mkv,.mp4,.webm,.m4v,.mov"></label>
+  <label class="pick alt">载入字幕 .srt<input type="file" id="fSub" accept=".srt,.vtt,text/plain"></label>
+  <button id="bMenu" title="更多" aria-label="更多">⋯</button>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;max-width:1400px;margin:0 auto;padding:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);padding:0 0 16px;gap:0}}
+.stage{position:sticky;top:0;align-self:start;z-index:2;background:var(--bg)}
+@media(min-width:861px){.stage{top:16px}}
+.vbox{position:relative;background:#000;aspect-ratio:16/9;border-radius:14px;overflow:hidden}
+@media(max-width:860px){.vbox{border-radius:0}}
+video{width:100%;height:100%;display:block}
+.drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#cfd3d8;padding:20px;font-size:15px;background:radial-gradient(circle at 30% 20%,#3a1c2b,#0c0d0f 70%)}
+.drop b{display:block;font-size:22px;color:#fff;margin-bottom:6px}
+.cap{position:absolute;left:0;right:0;bottom:15%;text-align:center;padding:0 6%;pointer-events:none}
+.cap span{background:rgba(0,0,0,.72);color:#fff;font-size:clamp(15px,2.4vw,24px);line-height:1.35;padding:4px 10px;border-radius:6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.now{padding:14px 16px 4px}
+.now .n{font-size:13px;color:var(--mute)}
+.now .t{font-size:clamp(19px,2.3vw,26px);line-height:1.3;font-weight:600;margin:4px 0 2px;min-height:1.3em}
+.now .t.blur{filter:blur(7px);user-select:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px}
+.bar .big{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;min-width:96px}
+.opts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:4px 16px 12px;font-size:14px;color:var(--mute)}
+.opts label{display:inline-flex;align-items:center;gap:6px;border-radius:8px}
+.opts input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+.rec{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 16px 12px}
+.rec .dot{width:10px;height:10px;border-radius:50%;background:#e8251a;display:inline-block;margin-right:6px}
+.rec button.live{background:#e8251a;border-color:#e8251a;color:#fff}
+.busy{position:absolute;inset:0;display:none;place-items:center;background:rgba(10,11,13,.86);color:#fff;text-align:center;padding:20px;z-index:3}
+.busy.show{display:grid}
+.busy b{font-size:18px;display:block;margin-bottom:12px}
+.pbar{width:min(360px,80vw);height:8px;border-radius:4px;background:#33373d;overflow:hidden;margin:0 auto}
+.pbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.bs{font-size:13px;color:#b8bec6;margin:10px 0 14px;min-height:1.4em}
+.busy button{background:transparent;color:#fff;border-color:#555}
+.info{font-size:13px;color:var(--mute);padding:10px 16px 0}
+.info:empty{display:none}
+.menu{display:none;flex-wrap:wrap;gap:10px;align-items:center;padding:0 16px 14px}
+.menu.show{display:flex}
+.hint{font-size:13px;color:var(--mute);padding:0 16px 10px}
+.msg{margin:0 16px 12px;padding:10px 12px;border-radius:10px;background:var(--acc2);font-size:14px;display:none}
+.msg.show{display:block}
+.msg code{background:rgba(0,0,0,.15);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+</style>
+<main>
+<section class="stage">
+  <div class="vbox" id="vbox">
+    <video id="v" playsinline preload="auto" controls controlslist="nodownload noremoteplayback"></video>
+    <audio id="ext" preload="auto"></audio>
+    <div class="cap" id="cap"></div>
+    <div class="drop" id="drop"><div><b>选择一集视频</b><span id="dropHint">mkv / mp4 / avi 都可以，AC3、DTS 音轨会自动转换<br>mkv 里自带的英文字幕会自动提取</span></div></div>
+    <div class="busy" id="busy"><div><b id="busyT">正在处理…</b><div class="pbar"><i id="busyBar"></i></div><div id="busyS" class="bs"></div><button id="busyX">取消</button></div></div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="info" id="info"></div>
+  <div class="now">
+    <div class="n" id="nowN">还没有载入字幕</div>
+    <div class="t" id="nowT"></div>
+  </div>
+  <div class="bar">
+    <button id="bPrev" title="上一句 (←)">‹ 上一句</button>
+    <button id="bPlay" class="big" title="播放本句 (空格)">▶ 本句</button>
+    <button id="bNext" title="下一句 (→)">下一句 ›</button>
+    <button id="bLoop" title="单句循环 (L)">循环</button>
+    <button id="bSlow" title="切换速度 (S)">1.0×</button>
+  </div>
+  <div class="opts">
+    <label><input type="checkbox" id="oStop" checked>播完一句自动停</label>
+    <label><input type="checkbox" id="oGap">跟读停顿</label>
+    <label>重复 <select id="oRep"><option>1</option><option>2</option><option selected>3</option><option>5</option><option value="0">∞</option></select> 遍</label>
+    <label><input type="checkbox" id="oHide">隐藏字幕（听写）</label>
+    <label>分段 <select id="oSeg"><option value="sent" selected>按完整句子</option><option value="cue">按字幕条</option></select></label>
+  </div>
+  <div class="rec" id="recBox">
+    <button id="bRec" title="录我的跟读 (R)"><span class="dot"></span>录音跟读</button>
+    <button id="bMine" disabled>听我的</button>
+    <button id="bCmp" disabled>原声 + 我的</button>
+    <span class="hint" id="recInfo" style="padding:0"></span>
+  </div>
+  <div class="hint" id="keys">键盘：空格 播放本句 · ← → 换句 · L 循环 · S 变速 · R 录音 · H 隐藏字幕 · F11 全屏</div>
+  <div class="menu" id="menu"><button id="bClear">清除转换缓存</button><span class="hint" id="menuInfo" style="padding:0"></span></div>
+</section>
+
+<style>
+.list{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;align-self:start}
+@media(max-width:860px){.list{border-radius:0;border-inline:0}}
+.lhead{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.lhead input{flex:1;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink)}
+.lhead .c{font-size:13px;color:var(--mute);white-space:nowrap}
+#items{max-height:calc(100vh - 120px);overflow-y:auto}
+@media(max-width:860px){#items{max-height:none}}
+.it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;align-items:start}
+.it:hover{background:var(--acc2)}
+.it.cur{background:var(--acc2);box-shadow:inset 4px 0 0 var(--acc)}
+.it .i{font-size:12px;color:var(--mute);padding-top:3px;font-variant-numeric:tabular-nums;width:2.6em}
+.it .s{font-size:16px;line-height:1.45}
+.it .tm{grid-column:2;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.it .st{border:0;background:transparent;min-height:36px;min-width:36px;padding:0;font-size:20px;color:var(--mute);border-radius:8px}
+.it .st.on{color:var(--acc)}
+.it.done .s{color:var(--mute)}
+.empty{padding:30px 16px;color:var(--mute);text-align:center}
+body.hide .it .s{filter:blur(6px)}
+body.hide .it.cur .s{filter:blur(6px)}
+</style>
+<section class="list">
+  <div class="lhead">
+    <input id="q" type="search" placeholder="搜索句子…" aria-label="搜索句子">
+    <button id="bFav" title="只看收藏">☆</button>
+    <span class="c" id="cnt"></span>
+  </div>
+  <div id="items"><div class="empty">载入 .srt 字幕后，每句会列在这里。<br>点任意一句就从那句开始播放。</div></div>
+</section>
+</main>
+
+<script src="probe.js"></script>
+<script src="media-wasm.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

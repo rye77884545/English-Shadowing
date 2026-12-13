@@ -1,0 +1,7 @@
+{
+  "appId": "com.rye.shadowing",
+  "appName": "美剧跟读",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "backgroundColor": "#121417" }
+}
